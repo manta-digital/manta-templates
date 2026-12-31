@@ -29,12 +29,19 @@ const ThreeJSCard: React.FC<ThreeJSCardProps> = ({
   useEffect(() => {
     if (!canvasRef.current) return;
 
-    const renderer = new THREE.WebGLRenderer({ 
-      canvas: canvasRef.current, 
-      antialias: true,
-      // Use alpha so CSS background (card or page) shows through and matches theme perfectly
-      alpha: true
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ 
+        canvas: canvasRef.current, 
+        antialias: true,
+        // Use alpha so CSS background (card or page) shows through and matches theme perfectly
+        alpha: true
+      });
+    } catch (error) {
+      // Uncaught, this would take down the whole page. The empty canvas lets the CSS background show.
+      console.warn('ThreeJSCard: WebGL is unavailable, showing the card without its 3D scene.', error);
+      return;
+    }
     const canvas = canvasRef.current!;
     
     // Always transparent so the CSS background handles light/dark and border radii
