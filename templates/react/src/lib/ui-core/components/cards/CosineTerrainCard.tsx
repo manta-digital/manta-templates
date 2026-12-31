@@ -434,8 +434,19 @@ const CosineTerrainCard: React.FC<CosineTerrainCardProps> = ({ className, varian
       cfg.camera.cameraFarPlane,
     );
     camera.position.y = cfg.camera.cameraHeight;
+    // If variant is 'card' and no explicit alpha provided, default to 0 to blend with card background
+    const bgAlpha = Math.max(0, Math.min(1, cfg.background.backgroundAlpha ?? (variant === 'card' ? 0 : 1)));
+    const backgroundResult = resolveThemeColor(cfg.background.backgroundColor);
     // Use alpha so CSS background (page or BaseCard) can show through when desired
-    const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    } catch (error) {
+      // Uncaught, this would take down the whole page. Paint the scene's backdrop color as a still background.
+      console.warn('CosineTerrainCard: WebGL is unavailable, showing a still background instead.', error);
+      mount.style.backgroundColor = `color-mix(in srgb, ${backgroundResult.hex} ${bgAlpha * 100}%, transparent)`;
+      return;
+    }
     // Pixel ratio: keep it stable to avoid periodic GC/surface reallocations
     const devicePR = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const pixelRatio = Math.min(
@@ -443,9 +454,6 @@ const CosineTerrainCard: React.FC<CosineTerrainCardProps> = ({ className, varian
       Math.max(1, cfg.perf.maxPixelRatio),
     );
     renderer.setPixelRatio(pixelRatio);
-    // If variant is 'card' and no explicit alpha provided, default to 0 to blend with card background
-    const bgAlpha = Math.max(0, Math.min(1, cfg.background.backgroundAlpha ?? (variant === 'card' ? 0 : 1)));
-    const backgroundResult = resolveThemeColor(cfg.background.backgroundColor);
     
     renderer.setClearColor(backgroundResult.hex as ColorRepresentation, bgAlpha);
     renderer.setSize(mount.clientWidth, mount.clientHeight);
